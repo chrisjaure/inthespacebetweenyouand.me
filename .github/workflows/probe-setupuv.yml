@@ -1,8 +1,0 @@
-name: probe-setupuv
-on: workflow_dispatch
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: astral-sh/setup-uv@v7
-      - run: uv --version

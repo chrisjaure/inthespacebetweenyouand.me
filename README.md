@@ -1,6 +1,6 @@
 # inthespacebetweenyouand.me
 
-Edit this project in glitch: https://glitch.com/edit/#!/inthespacebetweenyouand-me
+Edit a conversation in `conversations/`, then push to `main`: CI builds and deploys the site.
 
 ## Generating new pages
 
@@ -24,3 +24,7 @@ To set up the environment explicitly, or after changing dependencies (`uv add <p
 ```bash
 uv sync
 ```
+
+## Deployment recovery
+
+The deploy workflow has separate `build` and `deploy` jobs. If a run fails in the `deploy` job (for example, "No artifacts named github-pages were found"), re-run **failed jobs only**. Never "Re-run all jobs" for a run whose build job already uploaded its artifact: that uploads a second artifact with the same name into the same run, which `deploy-pages` rejects. If in doubt, start a fresh run with **Run workflow** or a new push.

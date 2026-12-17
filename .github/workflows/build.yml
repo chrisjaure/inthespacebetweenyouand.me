@@ -1,0 +1,35 @@
+# Build-only check for pull requests (and manual runs): proves the site
+# builds from source before anything merges to main and deploys.
+name: Build
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "build-${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Install dependencies (from uv.lock)
+        run: uv sync --frozen
+      - name: Build site into dist/
+        run: uv run --frozen --no-sync generate-page.py
+      - name: Check expected outputs exist
+        run: |
+          for f in dist/index.html dist/1/index.html dist/2/index.html dist/3/index.html dist/style.css dist/script.js dist/favicon.svg; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          echo "build outputs OK"

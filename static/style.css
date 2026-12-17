@@ -172,3 +172,20 @@ body {
   width: 65%;
   vertical-align: middle;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+    opacity: 1;
+  }
+
+  #scroll-to-latest {
+    animation: none;
+  }
+
+  #scroll-to-latest.hidden {
+    animation: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+}

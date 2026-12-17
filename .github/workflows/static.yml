@@ -24,10 +24,9 @@ concurrency:
 jobs:
   # Build from source with uv, then deploy the generated dist/ directory.
   # Generated HTML is not committed; conversations/*.yml are the source of truth.
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Deploy runs as a separate job so the uploaded artifact is settled before
+  # deploy-pages looks it up, and a deploy-only rerun will not re-upload.
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -47,6 +46,13 @@ jobs:
         with:
           # Upload the built site
           path: './dist'
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

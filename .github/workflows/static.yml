@@ -1,4 +1,4 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Build the site from conversations/ and deploy it to GitHub Pages
 name: Deploy static content to Pages
 
 on:
@@ -22,7 +22,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
+  # Build from source with uv, then deploy the generated dist/ directory.
+  # Generated HTML is not committed; conversations/*.yml are the source of truth.
   deploy:
     environment:
       name: github-pages
@@ -30,14 +31,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Setup Pages
-        uses: actions/configure-pages@v3
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v2
+        uses: actions/configure-pages@v6
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10
         with:
-          # Upload static repository
-          path: './static'
+          enable-cache: true
+      - name: Install dependencies (from uv.lock; uv provisions a Python satisfying pyproject.toml)
+        run: uv sync --frozen
+      - name: Build site into dist/
+        run: uv run --frozen --no-sync generate-page.py
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          # Upload the built site
+          path: './dist'
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v2
+        uses: actions/deploy-pages@v5

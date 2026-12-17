@@ -1,0 +1,14 @@
+[project]
+name = "inthespacebetweenyouandme"
+version = "0.1.0"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pyyaml>=6.0",
+]
+
+# This repo is a script (generate-page.py), not an installable package.
+# `package = false` makes uv treat it as a virtual project: dependencies
+# are locked/synced into .venv without building a wheel.
+[tool.uv]
+package = false

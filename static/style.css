@@ -25,6 +25,30 @@
   }
 }
 
+@keyframes typingBounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes fadeOut {
   100% {
     opacity: 0;
@@ -136,6 +160,37 @@ body {
   margin: 1rem;
 }
 
+/* Playback: set pre-paint by template.html, removed by script.js */
+html.playback .message:not(.typing) {
+  display: none;
+}
+
+.message.typing {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.message.typing span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: currentColor;
+  animation: typingBounce 1s infinite;
+}
+
+.message.typing span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+.message.typing span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.message.revealed {
+  animation: messageIn 180ms ease-out;
+}
+
 .cursor {
   background-color: #005de8;
   padding: 1px;
@@ -174,6 +229,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .message.revealed {
+    animation: none;
+  }
+
   .cursor {
     animation: none;
     opacity: 1;

@@ -7,6 +7,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Lato&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="${asset_prefix}style.css">
     <link rel="icon" type="image/svg+xml" href="${asset_prefix}favicon.svg">
+    <script>
+      // Playback is the default mode: hide bubbles before first paint
+      // so the full transcript never flashes; script.js removes this
+      // class on start. With JavaScript disabled this never runs and
+      // the static conversation shows instead.
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("playback");
+      }
+    </script>
   </head>
   <body>
     <div class="app">

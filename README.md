@@ -61,6 +61,14 @@ Conversations play back as an unfolding phone conversation by default on every p
 - Auto-scroll is smooth (`behavior: "smooth"`), never an instant jump. Once a long conversation (especially `index.yml`, the three-word story) overflows the window, instant jumps on every new bubble/indicator are jarring; the new content should glide into view.
 - Auto-scroll only follows while the viewer is already near the bottom (within 180px). If someone scrolls up to re-read, playback must not yank them back down when the next bubble arrives; the existing scroll-to-latest button returns them.
 
+### Navigation between conversations
+
+- Every page carries a thin app bar at the top of the phone frame with a single hamburger button. It is the only site chrome on the page: no persistent list of links, because the list would grow with every new conversation and would read as a website index rather than part of the phone.
+- The button opens a drawer that slides in from the left over the conversation (messages dimmed behind a scrim), in the style of a native messaging app's menu pane. Rows are 52px, title-only (YAML has no preview text to show), and the drawer scrolls if the list outgrows the screen.
+- `generate-page.py` builds the drawer from every file in `conversations/`, so adding a YAML file adds a row automatically. Order is the root story (`index.yml`) first, then the rest in natural sort order (2 before 10). The current conversation is shown as a non-link row marked with `aria-current="page"` and a red edge bar (the incoming-bubble colour, reused as the site's one accent).
+- The drawer toggle is a native `<details>` element, so opening it and navigating work with JavaScript disabled. `script.js` only layers on what `<details>` cannot do: tap the scrim to close, and Esc to close with focus returned to the button. With JavaScript disabled the scrim tap does nothing; the hamburger toggles it closed again.
+- Opening the drawer does not pause playback (there is deliberately no pause anywhere in this design); selecting a conversation navigates and the new page's playback starts from the top, like any reload.
+
 ### Fallbacks and known limitations
 
 - `prefers-reduced-motion`: playback is disabled entirely and the static page is shown immediately.

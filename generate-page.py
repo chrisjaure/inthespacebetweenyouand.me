@@ -13,10 +13,12 @@ Two modes:
 
 import argparse
 import html
+import re
 import shutil
 import sys
 from pathlib import Path
 from string import Template
+from urllib.parse import quote
 
 import yaml
 
@@ -66,7 +68,44 @@ def load_conversation(path: Path) -> dict:
     return data
 
 
-def render_conversation(data: dict, template_text: str, asset_prefix: str) -> str:
+def _natural_key(stem: str) -> tuple:
+    # Sort embedded numbers numerically (2 before 10), other text as-is.
+    return tuple(
+        int(part) if part.isdigit() else part for part in re.split(r"(\d+)", stem)
+    )
+
+
+def order_conversation_paths(paths: list[Path]) -> list[Path]:
+    """Drawer order: the root story (index) first, then the rest naturally."""
+    return sorted(paths, key=lambda p: (p.stem != "index", _natural_key(p.stem)))
+
+
+def render_nav(entries: list[tuple[str, str]], asset_prefix: str, current_stem: str | None) -> str:
+    """Render drawer rows for (stem, title) entries, hrefs relative to this page."""
+    items: list[str] = []
+    for stem, title in entries:
+        label = html.escape(title)
+        if stem == current_stem:
+            items.append(
+                f'<li><span class="drawer-link is-current" aria-current="page">{label}</span></li>'
+            )
+        else:
+            if stem == "index":
+                href_path = asset_prefix or "./"
+            else:
+                href_path = f"{asset_prefix}{quote(stem, safe='')}/"
+            href = html.escape(href_path, quote=True)
+            items.append(f'<li><a class="drawer-link" href="{href}">{label}</a></li>')
+    return "".join(items)
+
+
+def render_conversation(
+    data: dict,
+    template_text: str,
+    asset_prefix: str,
+    nav_entries: list[tuple[str, str]] | None = None,
+    current_stem: str | None = None,
+) -> str:
     parts: list[str] = []
     for message in data.get("messages", []):
         role, body = next(iter(message.items()))
@@ -81,6 +120,7 @@ def render_conversation(data: dict, template_text: str, asset_prefix: str) -> st
         input=html.escape(data["input"]),
         conversation="".join(parts),
         asset_prefix=asset_prefix,
+        nav=render_nav(nav_entries or [], asset_prefix, current_stem),
     )
     return page if page.endswith("\n") else page + "\n"
 
@@ -115,21 +155,31 @@ def copy_static_assets(static_dir: Path, dist_dir: Path, generated: set[str]) ->
 
 
 def build_all(conversations_dir: Path, template_text: str, static_dir: Path, dist_dir: Path) -> list[Path]:
-    sources = sorted(conversations_dir.glob("*.yml"))
+    sources = order_conversation_paths(list(conversations_dir.glob("*.yml")))
     if not sources:
         raise ConversationError(f"no .yml conversations found in {conversations_dir}")
+
+    # Load everything before wiping dist/, so a bad file cannot leave a
+    # half-built site behind, and so every page can link to the others.
+    loaded = [(source, load_conversation(source)) for source in sources]
+    nav_entries = [(source.stem, data["title"]) for source, data in loaded]
 
     if dist_dir.exists():
         shutil.rmtree(dist_dir)
     dist_dir.mkdir(parents=True)
 
     written: list[Path] = []
-    for source in sources:
-        data = load_conversation(source)
+    for source, data in loaded:
         out_path = output_relpath(source, dist_dir)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(
-            render_conversation(data, template_text, asset_prefix_for(out_path, dist_dir)),
+            render_conversation(
+                data,
+                template_text,
+                asset_prefix_for(out_path, dist_dir),
+                nav_entries=nav_entries,
+                current_stem=source.stem,
+            ),
             encoding="utf-8",
         )
         written.append(out_path)
@@ -163,8 +213,21 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.document:
-            data = load_conversation(Path(args.document))
-            page = render_conversation(data, template_text, asset_prefix="")
+            document = Path(args.document)
+            data = load_conversation(document)
+            # Single renders still get a drawer, built from sibling YAML
+            # files in the same directory (usually just this one).
+            siblings = order_conversation_paths(list(document.parent.glob("*.yml")))
+            nav_entries = [
+                (path.stem, load_conversation(path)["title"]) for path in siblings
+            ]
+            page = render_conversation(
+                data,
+                template_text,
+                asset_prefix="",
+                nav_entries=nav_entries,
+                current_stem=document.stem,
+            )
             if args.output:
                 args.output.parent.mkdir(parents=True, exist_ok=True)
                 args.output.write_text(page, encoding="utf-8")

@@ -49,6 +49,24 @@
   }
 }
 
+@keyframes drawerIn {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes scrimIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes fadeOut {
   100% {
     opacity: 0;
@@ -92,6 +110,111 @@ body {
   .app {
     width: 90%;
   }
+}
+
+/* App bar + conversation drawer. The bar is deliberately just a
+   messaging-app header: one hamburger toggle, nothing else. The
+   drawer and scrim anchor to .app (the phone frame), not the bar,
+   so the bar itself must not be positioned: if it ever gains
+   position:relative/absolute, it becomes their nearest positioned
+   ancestor and the drawer shrinks to the bar's height instead of
+   covering the phone frame. */
+.app-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 3.25rem;
+  padding: 0 0.5rem;
+  background-color: #ffffff;
+  border-bottom: solid 1px #eeeeee;
+}
+
+.menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #242424;
+  cursor: pointer;
+  /* Stays above the open drawer so the same button closes it. */
+  position: relative;
+  z-index: 60;
+  list-style: none;
+}
+
+.menu-button::-webkit-details-marker {
+  display: none;
+}
+
+.menu-button:hover {
+  background-color: #f2f2f2;
+}
+
+.menu-button:focus-visible {
+  outline: solid 2px #005de8;
+  outline-offset: 2px;
+}
+
+.menu-button svg {
+  width: 22px;
+  height: 22px;
+}
+
+.drawer-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background-color: rgba(17, 17, 17, 0.45);
+  animation: scrimIn 200ms ease-out;
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  width: min(72%, 260px);
+  /* Clear the hamburger, which overlays the drawer's top-left corner. */
+  padding: 4rem 0 1rem;
+  overflow-y: auto;
+  background-color: #ffffff;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+  animation: drawerIn 220ms ease-out;
+}
+
+.drawer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.drawer-link {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 1.25rem;
+  color: #242424;
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+a.drawer-link:hover,
+a.drawer-link:focus-visible {
+  background-color: #f7f7f7;
+}
+
+a.drawer-link:focus-visible {
+  outline: solid 2px #005de8;
+  outline-offset: -2px;
+}
+
+.drawer-link.is-current {
+  font-weight: bold;
+  background-color: #f7f7f7;
+  box-shadow: inset 3px 0 0 #cc0040;
 }
 
 .message-window {
@@ -246,5 +369,10 @@ html.playback .message:not(.typing) {
     animation: none;
     opacity: 0;
     visibility: hidden;
+  }
+
+  .drawer,
+  .drawer-scrim {
+    animation: none;
   }
 }

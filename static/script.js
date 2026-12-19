@@ -35,6 +35,34 @@ scrollToLatest.addEventListener("click", () => {
     });
 });
 
+// --- Conversation drawer -----------------------------------------------------
+// The drawer itself is a native <details> (see template.html), so it opens
+// and navigates with JavaScript disabled. This layer only adds the
+// native-app behaviors details cannot do alone: tap the scrim to close,
+// and Esc to close with focus returned to the hamburger.
+const conversationMenu = document.querySelector("#conversation-menu");
+const menuButton = conversationMenu?.querySelector(".menu-button");
+
+if (conversationMenu && menuButton) {
+  conversationMenu.addEventListener("toggle", () => {
+    menuButton.setAttribute(
+      "aria-label",
+      conversationMenu.open ? "Close conversations" : "Open conversations",
+    );
+  });
+  conversationMenu
+    .querySelector(".drawer-scrim")
+    ?.addEventListener("click", () => {
+      conversationMenu.open = false;
+    });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && conversationMenu.open) {
+      conversationMenu.open = false;
+      menuButton.focus();
+    }
+  });
+}
+
 // --- Interactive playback (the default mode) -------------------------------
 // Bubbles are revealed turn by turn as a conversation unfolding on the
 // phone owner's screen. With prefers-reduced-motion the page stays

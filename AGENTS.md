@@ -2,6 +2,8 @@
 
 Static site generated from `conversations/*.yml`. Read `README.md` first: its "Interactive playback" section is the playback rationale and "Deployment recovery" is the deploy procedure. This file covers traps not obvious from the code.
 
+- Keep important, code-specific comments colocated with the code they constrain (in the template/CSS/JS/Python comment next to that code), not only in this file or the README: the person editing that code is the one who needs the warning, at the moment they are looking at it. Reserve this file for cross-cutting traps that span files.
+
 ## Sources vs. generated output
 
 - Site content and presentation live in `conversations/`, `template.html`, `static/`, and `generate-page.py`. Never edit generated `dist/` output: it is gitignored and builds delete and regenerate it.

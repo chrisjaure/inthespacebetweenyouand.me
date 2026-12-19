@@ -19,6 +19,22 @@
   </head>
   <body>
     <div class="app">
+      <header class="app-bar">
+        <!-- Keep this a native <details> disclosure, not a JS-only
+             button toggle: with JavaScript disabled it is the only way
+             the drawer opens. script.js layers scrim/Esc closing on top. -->
+        <details class="menu" id="conversation-menu">
+          <summary class="menu-button" aria-label="Open conversations" aria-controls="conversation-drawer">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </summary>
+          <div class="drawer-scrim"></div>
+          <nav class="drawer" id="conversation-drawer" aria-label="Conversations">
+            <ul class="drawer-list">
+              ${nav}
+            </ul>
+          </nav>
+        </details>
+      </header>
       <div class="message-window">
         ${conversation}
       </div>

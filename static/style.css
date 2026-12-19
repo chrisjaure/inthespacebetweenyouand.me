@@ -67,15 +67,12 @@
   }
 }
 
+/* No 0% keyframe: starting fadeOut at opacity 1 flashed the button
+   for 150ms whenever JS first marked it hidden at page load. */
 @keyframes fadeOut {
   100% {
     opacity: 0;
     visibility: hidden;
-  }
-
-  0% {
-    opacity: 1;
-    visibility: visible;
   }
 }
 
@@ -219,11 +216,45 @@ a.drawer-link:focus-visible {
 
 .message-window {
   flex-grow: 1;
+  /* min-height:auto (the default) would let this flex item grow
+     with its content size (the playback spacer child) instead of
+     shrinking to the space .app gives it and scrolling. */
+  min-height: 0;
   overflow: auto;
   padding: 1rem;
   padding-bottom: 0;
   background-color: #ffffff;
   border-bottom: solid 1px #eeeeee;
+  /* Bottom-anchor in every mode so the newest bubble lands just above
+     the input. margin-top:auto absorbs empty space when short and
+     collapses to 0 on overflow (early bubbles stay reachable);
+     justify-content:flex-end would clip them out of reach. */
+  display: flex;
+  flex-direction: column;
+}
+
+.message-window > :first-child {
+  margin-top: auto;
+}
+
+/* During playback the spacer guarantees scroll range, so hide the
+   scrollbar (a thumb would read as a document on a one-bubble story)
+   and disable pointer scrolling (watch-only; returns at teardown).
+   Keyboard/programmatic scrolls still need the floor clamp in
+   script.js. */
+.message-window.playback-spacer {
+  scrollbar-width: none;
+  pointer-events: none;
+}
+
+.message-window.playback-spacer::-webkit-scrollbar {
+  display: none;
+}
+
+/* In-flow spacer used during playback (see script.js). flex:none
+   so the column layout does not shrink it to fit the window. */
+.message-window > .playback-spacer-gap {
+  flex: none;
 }
 
 .outgoing,
@@ -231,6 +262,7 @@ a.drawer-link:focus-visible {
   display: flex;
   flex-direction: column;
   margin-bottom: 0.5rem;
+  flex: none;
 }
 
 .incoming {
@@ -336,6 +368,11 @@ html.playback .message:not(.typing) {
   box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2), 0px 1px 2px rgba(0, 0, 0, 0.1);
   border: 0;
   cursor: pointer;
+  /* Start hidden; shown via fadeIn or the :not(.hidden) rule below
+     (the rule keeps it visible when reduced motion disables the
+     animation). */
+  opacity: 0;
+  visibility: hidden;
   animation-name: fadeIn;
   animation-duration: 150ms;
   animation-fill-mode: forwards;
@@ -343,6 +380,11 @@ html.playback .message:not(.typing) {
 
 #scroll-to-latest.hidden {
   animation-name: fadeOut;
+}
+
+#scroll-to-latest:not(.hidden) {
+  opacity: 1;
+  visibility: visible;
 }
 
 #scroll-to-latest > svg {

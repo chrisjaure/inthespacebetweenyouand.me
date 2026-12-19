@@ -128,6 +128,10 @@ if (!prefersReducedMotion) {
     }
   }
 
+  // One "following" definition for auto-scroll and spacer resync,
+  // so the two cannot drift apart.
+  const NEAR_BOTTOM_PX = 180;
+
   function scrollToBottom() {
     // Glide to the newest content instead of jumping: an instant
     // scrollTop assignment makes each typing indicator and bubble
@@ -138,12 +142,112 @@ if (!prefersReducedMotion) {
     const distanceFromBottom =
       messageWindow.scrollHeight -
       (messageWindow.scrollTop + messageWindow.clientHeight);
-    if (distanceFromBottom > 180) return;
+    if (distanceFromBottom > NEAR_BOTTOM_PX) return;
     messageWindow.scrollTo({
       top: messageWindow.scrollHeight,
       behavior: "smooth",
     });
     updateScrollToLatest();
+  }
+
+  // Playback-only spacer: bottom anchoring shifts content up by each
+  // insertion's height, but pre-overflow there is no scroll range for
+  // smooth scrolling to animate. A viewport-tall in-flow spacer at the
+  // top of the content creates that range for the whole playback, so
+  // native smooth scrolling is the only insertion animator throughout.
+  // It must be a child element, not padding on the window: padding sets
+  // a floor on the flex item's border-box size and pushes the input out
+  // of the frame (min-height: 0 in style.css lets the window flex to
+  // its normal size regardless). A scroll floor keeps the spacer
+  // unreachable; the clamp only stops decreases, which only user
+  // scrolls produce, so it never fights a programmatic smooth scroll.
+  // As first child the spacer takes the CSS margin-top:auto anchor
+  // (0 when overflowing); removing it at teardown restores the static
+  // bottom-anchored geometry, with scrollTop preserving distance from
+  // the bottom.
+  let spacerEl = null;
+  let spacerHeight = 0;
+  let spacerTopPadding = 0;
+  let spacerPrevScrollTop = 0;
+  let spacerEnabled = false;
+
+  function spacerFloor() {
+    const maxScroll = Math.max(
+      0,
+      messageWindow.scrollHeight - messageWindow.clientHeight,
+    );
+    // The first bubble's top sits below spacer plus the window's
+    // own padding-top (captured at activation, refreshed on resize).
+    return Math.min(spacerHeight + spacerTopPadding, maxScroll);
+  }
+
+  function clampSpacerScroll() {
+    const y = messageWindow.scrollTop;
+    if (y < spacerPrevScrollTop && y < spacerFloor()) {
+      messageWindow.scrollTop = spacerFloor();
+    } else {
+      spacerPrevScrollTop = y;
+    }
+  }
+
+  function syncSpacer() {
+    if (!spacerEnabled || !spacerEl) return;
+    const w = messageWindow;
+    const distBefore = Math.max(
+      0,
+      w.scrollHeight - w.clientHeight - w.scrollTop,
+    );
+    spacerTopPadding = parseFloat(getComputedStyle(w).paddingTop) || 0;
+    const newHeight = w.clientHeight;
+    const delta = newHeight - spacerHeight;
+    if (!delta) return;
+    spacerHeight = newHeight;
+    spacerEl.style.height = `${newHeight}px`;
+    // Following stays bottom-aligned; scrolled up preserves visual
+    // position (content shifts by delta in scroll coordinates).
+    w.scrollTop =
+      distBefore <= NEAR_BOTTOM_PX
+        ? w.scrollHeight - w.clientHeight
+        : Math.max(0, w.scrollTop + delta);
+    spacerPrevScrollTop = w.scrollTop;
+  }
+
+  function activateSpacer() {
+    messageWindow.classList.add("playback-spacer");
+    spacerTopPadding = parseFloat(getComputedStyle(messageWindow).paddingTop) || 0;
+    spacerHeight = messageWindow.clientHeight;
+    spacerEl = document.createElement("div");
+    spacerEl.className = "playback-spacer-gap";
+    spacerEl.setAttribute("aria-hidden", "true");
+    spacerEl.style.height = `${spacerHeight}px`;
+    messageWindow.prepend(spacerEl);
+    spacerEnabled = true;
+    spacerPrevScrollTop = messageWindow.scrollTop;
+    messageWindow.addEventListener("scroll", clampSpacerScroll, {
+      passive: true,
+    });
+    window.addEventListener("resize", syncSpacer);
+    // Webfont swap can change clientHeight after activation
+    // (input height); resync the spacer once fonts settle.
+    document.fonts?.ready.then(syncSpacer);
+  }
+
+  function deactivateSpacer() {
+    if (!spacerEnabled) return;
+    spacerEnabled = false;
+    messageWindow.removeEventListener("scroll", clampSpacerScroll);
+    window.removeEventListener("resize", syncSpacer);
+    const w = messageWindow;
+    const distBefore = Math.max(
+      0,
+      w.scrollHeight - w.clientHeight - w.scrollTop,
+    );
+    spacerEl?.remove();
+    spacerEl = null;
+    spacerHeight = 0;
+    w.classList.remove("playback-spacer");
+    w.scrollTop = Math.max(0, w.scrollHeight - w.clientHeight - distBefore);
+    spacerPrevScrollTop = w.scrollTop;
   }
 
   function showTyping(role) {
@@ -212,8 +316,10 @@ if (!prefersReducedMotion) {
     }
     await sleep(jitter(500, 900));
     await typeIntoInput(finalInputText);
+    deactivateSpacer();
   }
 
   hideAll();
+  activateSpacer();
   play();
 }
